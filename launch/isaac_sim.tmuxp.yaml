@@ -1,0 +1,22 @@
+# Tmux session for Isaac Sim (physics + rendering).
+session_name: isaac-sim
+start_directory: ${BULLET_DRONE_ROOT}
+suppress_history: false
+windows:
+  - window_name: isaac-sim
+    focus: true
+    window_shell: /bin/bash
+    layout: even-horizontal
+    options:
+      pane-border-status: top
+      pane-border-format: ' #{pane_index}: #{@bullet_label} '
+    panes:
+      - shell_command:
+          - source ${BULLET_NG_ROOT}/launch/setup_pane.sh isaac-sim-scene 'Isaac Sim Scene'
+          - tools/run_target_scene.sh --isaac-physics --world ~/ov/rivermark.usd
+      - shell_command:
+          - source ${BULLET_NG_ROOT}/launch/setup_pane.sh isaac-sim-app 'Bullet App / ${MISSION}'
+          - bash ${BULLET_NG_ROOT}/launch/run_app_after_sitl.sh ${MISSION}
+      - shell_command:
+          - source ${BULLET_NG_ROOT}/launch/setup_pane.sh isaac-sim-view 'Bullet View'
+          - uv run --project ../bullet_view --locked bullet-view --image-endpoint tcp://127.0.0.1:5556 --app-launch-script ${BULLET_NG_ROOT}/launch/run_app_after_sitl.sh --app-mission ${MISSION}

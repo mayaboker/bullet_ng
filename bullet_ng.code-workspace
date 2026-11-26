@@ -58,6 +58,16 @@
 				"detail": "Attach to the three-pane hover/land tmux session; Godot and View open on their selected monitors."
 			},
 			{
+				"label": "Isaac Sim: Run mission (tmux)",
+				"type": "shell",
+				"command": "bash launch/run_isaac_sim.sh ${input:missionType}",
+				"options": { "cwd": "${workspaceFolder:bullet_ng}" },
+				"icon": { "id": "play", "color": "terminal.ansiWhite" },
+				"problemMatcher": [],
+				"presentation": { "reveal": "always", "panel": "dedicated", "clear": false },
+				"detail": "Pick a mission, then attach to a 3-pane Isaac Sim tmux session (Scene, App, View)."
+			},
+			{
 				"label": "FlightLens: Open",
 				"type": "shell",
 				"command": "bash launch/run_flight_lens.sh",
@@ -72,8 +82,8 @@
 				"icon": { "id": "play", "color": "terminal.ansiYellow" },
 				"dependsOn": [
 					"Bullet hover: Scene + SITL + renderer",
-					"Bullet hover: App (manual approval)",
-					"Bullet: View"
+					"Bullet: App (hover-land)",
+					"Bullet: View (hover-land)"
 				],
 				"dependsOrder": "parallel",
 				"problemMatcher": [],
@@ -82,7 +92,7 @@
 			{
 				"label": "Bullet hover: Scene + SITL + renderer",
 				"type": "shell",
-				"command": "uv run --frozen --extra render --extra sitl --extra mavlink launcher --sitl --no-gps --render",
+				"command": "uv run --frozen --extra render --extra sitl --extra mavlink launcher --sitl --no-gps --render --sitl-binary ../beta_client/bin/betaflight_2026.6.2_SITL",
 				"options": {
 					"cwd": "${workspaceFolder:bullet_drone}",
 					"env": { "__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia" }
@@ -91,10 +101,18 @@
 				"presentation": { "reveal": "always", "panel": "new", "clear": true }
 			},
 			{
-				"label": "Bullet hover: App (manual approval)",
+				"label": "Bullet: App (hover-land)",
 				"type": "shell",
 				"command": "bash launch/run_app_after_sitl.sh hover-land",
 				"options": { "cwd": "${workspaceFolder:bullet_ng}" },
+				"problemMatcher": [],
+				"presentation": { "reveal": "always", "panel": "new", "clear": true }
+			},
+			{
+				"label": "Bullet: View (hover-land)",
+				"type": "shell",
+				"command": "uv run --project ../bullet_view --locked bullet-view --image-endpoint tcp://127.0.0.1:5556 --app-launch-script ${workspaceFolder:bullet_ng}/launch/run_app_after_sitl.sh --app-mission hover-land",
+				"options": { "cwd": "${workspaceFolder:bullet_drone}" },
 				"problemMatcher": [],
 				"presentation": { "reveal": "always", "panel": "new", "clear": true }
 			},
@@ -103,18 +121,17 @@
 				"icon": { "id": "play", "color": "terminal.ansiYellow" },
 				"dependsOn": [
 					"Bullet target: Scene + SITL + renderer",
-					"Bullet target: Visual",
-					"Bullet target: App (target-hit)",
-					"Bullet: View"
+					"Bullet: App (target-hit)",
+					"Bullet: View (target-hit)"
 				],
 				"dependsOrder": "parallel",
 				"problemMatcher": [],
-				"detail": "Start the red-truck mission components in four separate terminals. Arm and Start from View."
+				"detail": "Start the red-truck mission components in separate terminals. Arm and Start from View."
 			},
 			{
 				"label": "Bullet target: Scene + SITL + renderer",
 				"type": "shell",
-				"command": "uv run --frozen --extra render --extra sitl --extra mavlink launcher --sitl --no-gps --render --target-scene",
+				"command": "uv run --frozen --extra render --extra sitl --extra mavlink launcher --sitl --no-gps --render --target-scene --sitl-binary ../beta_client/bin/betaflight_2026.6.2_SITL",
 				"options": {
 					"cwd": "${workspaceFolder:bullet_drone}",
 					"env": { "__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia" }
@@ -123,15 +140,7 @@
 				"presentation": { "reveal": "always", "panel": "new", "clear": true }
 			},
 			{
-				"label": "Bullet target: Visual",
-				"type": "shell",
-				"command": "uv run --project ../bullet_visual --locked bullet-visual --config ../bullet_visual/config/zmq.yaml",
-				"options": { "cwd": "${workspaceFolder:bullet_drone}" },
-				"problemMatcher": [],
-				"presentation": { "reveal": "always", "panel": "new", "clear": true }
-			},
-			{
-				"label": "Bullet target: App (target-hit)",
+				"label": "Bullet: App (target-hit)",
 				"type": "shell",
 				"command": "bash launch/run_app_after_sitl.sh target-hit",
 				"options": { "cwd": "${workspaceFolder:bullet_ng}" },
@@ -139,115 +148,21 @@
 				"presentation": { "reveal": "always", "panel": "new", "clear": true }
 			},
 			{
-				"label": "Bullet: View",
+				"label": "Bullet: View (target-hit)",
 				"type": "shell",
-				"command": "uv run --project ../bullet_view --locked bullet-view",
+				"command": "uv run --project ../bullet_view --locked bullet-view --image-endpoint tcp://127.0.0.1:5556 --app-launch-script ${workspaceFolder:bullet_ng}/launch/run_app_after_sitl.sh --app-mission target-hit",
 				"options": { "cwd": "${workspaceFolder:bullet_drone}" },
 				"problemMatcher": [],
 				"presentation": { "reveal": "always", "panel": "new", "clear": true }
-			},
-			{
-				"label": "Isaac Sim: Run hover/land mission stack",
-				"icon": { "id": "play", "color": "terminal.ansiCyan" },
-				"dependsOn": [
-					"Isaac hover: Scene + SITL + renderer",
-					"Bullet hover: App (manual approval)",
-					"Bullet: View"
-				],
-				"dependsOrder": "parallel",
-				"problemMatcher": [],
-				"detail": "Hover/land with Isaac Sim renderer + PyBullet physics; Arm and Start from View."
-			},
-			{
-				"label": "Isaac hover: Scene + SITL + renderer",
-				"type": "shell",
-				"command": "uv run --frozen --extra render --extra sitl --extra mavlink launcher --sitl --no-gps --render --renderer-backend isaac --render-config external_render/configs/physics.json",
-				"options": {
-					"cwd": "${workspaceFolder:bullet_drone}",
-					"env": { "__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia" }
-				},
-				"problemMatcher": [],
-				"presentation": { "reveal": "always", "panel": "new", "clear": true }
-			},
-			{
-				"label": "Isaac Sim: Run hover/land headless",
-				"icon": { "id": "play", "color": "terminal.ansiCyan" },
-				"dependsOn": [
-					"Isaac hover headless: Scene + SITL + renderer",
-					"Bullet hover: App (manual approval)",
-					"Bullet: View"
-				],
-				"dependsOrder": "parallel",
-				"problemMatcher": [],
-				"detail": "Hover/land with headless Isaac Sim renderer (no Isaac GUI); Arm and Start from View."
-			},
-			{
-				"label": "Isaac hover headless: Scene + SITL + renderer",
-				"type": "shell",
-				"command": "uv run --frozen --extra render --extra sitl --extra mavlink launcher --sitl --no-gps --render --renderer-backend isaac --render-config external_render/configs/physics.json --isaac-headless",
-				"options": {
-					"cwd": "${workspaceFolder:bullet_drone}",
-					"env": { "__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia" }
-				},
-				"problemMatcher": [],
-				"presentation": { "reveal": "always", "panel": "new", "clear": true }
-			},
-			{
-				"label": "Isaac Sim: Run target-hit mission stack",
-				"icon": { "id": "play", "color": "terminal.ansiCyan" },
-				"dependsOn": [
-					"Isaac target: Scene + SITL + renderer",
-					"Bullet target: Visual",
-					"Bullet target: App (target-hit)",
-					"Bullet: View"
-				],
-				"dependsOrder": "parallel",
-				"problemMatcher": [],
-				"detail": "Target-hit with Isaac Sim renderer + PyBullet physics; Arm and Start from View."
-			},
-			{
-				"label": "Isaac target: Scene + SITL + renderer",
-				"type": "shell",
-				"command": "uv run --frozen --extra render --extra sitl --extra mavlink launcher --sitl --no-gps --render --renderer-backend isaac --render-config external_render/configs/physics.json --target-scene",
-				"options": {
-					"cwd": "${workspaceFolder:bullet_drone}",
-					"env": { "__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia" }
-				},
-				"problemMatcher": [],
-				"presentation": { "reveal": "always", "panel": "new", "clear": true }
-			},
-			{
-				"label": "Isaac Sim: Scene only (no SITL, with GUI)",
-				"type": "shell",
-				"command": "uv run --frozen --extra render launcher --no-sitl --renderer-backend isaac --render-config external_render/configs/physics.json",
-				"options": {
-					"cwd": "${workspaceFolder:bullet_drone}",
-					"env": { "__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia" }
-				},
-				"icon": { "id": "eye", "color": "terminal.ansiCyan" },
-				"problemMatcher": [],
-				"presentation": { "reveal": "always", "panel": "new", "clear": true },
-				"detail": "Isaac Sim renderer with PyBullet physics, no SITL or flight control. Useful for scene inspection."
-			},
-			{
-				"label": "Isaac Sim: Scene with USD world",
-				"type": "shell",
-				"command": "uv run --frozen --extra render launcher --no-sitl --renderer-backend isaac --render-config external_render/configs/physics.json --world ${input:usdWorldPath}",
-				"options": {
-					"cwd": "${workspaceFolder:bullet_drone}",
-					"env": { "__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia" }
-				},
-				"icon": { "id": "globe", "color": "terminal.ansiCyan" },
-				"problemMatcher": [],
-				"presentation": { "reveal": "always", "panel": "new", "clear": true },
-				"detail": "Isaac Sim renderer with a custom USD world file (no SITL)."
 			}
 		],
 		"inputs": [
 			{
-				"id": "usdWorldPath",
-				"type": "promptString",
-				"description": "Path to USD world file (e.g. ~/ov/rivermark.usd)"
+				"id": "missionType",
+				"type": "pickString",
+				"description": "Mission type",
+				"options": ["hover-land", "target-hit"],
+				"default": "hover-land"
 			}
 		]
 	}

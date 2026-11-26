@@ -32,7 +32,7 @@ telemetry_publisher:
     telemetry/gps_raw_int: 2  # Record GPS_RAW_INT at 2 samples/s; 0 disables it.
     telemetry/global_position_int: 2  # Record GLOBAL_POSITION_INT at 2 samples/s; 0 disables it.
     telemetry/timesync: 1
-    visual/bbox: 0
+    visual/bbox: 10
     simulation/target_contact: 0
     features/navigation_input: 0
     features/navigation_result: 0
