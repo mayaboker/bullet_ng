@@ -43,31 +43,39 @@ fi
 
 session="app-visual"
 
-# Kill existing session if any
-tmux -L "$session" kill-server 2>/dev/null || true
+if tmux -L "$session" has-session -t "$session" 2>/dev/null; then
+    socket_path=$(tmux -L "$session" display-message -p -t "$session" '#{socket_path}')
+    current_socket=${TMUX:-}
+    current_socket=${current_socket%%,*}
+    if [[ "$current_socket" == "$socket_path" ]]; then
+        echo "Already inside the $session tmux session."
+        exit 0
+    fi
+    exec tmux -L "$session" attach -t "$session"
+fi
 
 if [[ -n "$remote" ]]; then
     # Remote mode: start SSH tunnel first, then wait for forwarded ports
-    tmux -L "$session" new-session -d -s "$session" -x 200 -y 50
+    tunnel_pane=$(tmux -L "$session" new-session -d -P -F '#{pane_id}' -s "$session" -x 200 -y 50)
 
-    # Pane 0: SSH tunnel
-    tmux -L "$session" send-keys \
-        "ssh -NL 5555:127.0.0.1:5555 -L 5556:127.0.0.1:5556 -L 5557:127.0.0.1:5557 -L 5761:127.0.0.1:5761 -L 5762:127.0.0.1:5762 $remote" Enter
+    # SSH tunnel pane
+    tmux -L "$session" send-keys -t "$tunnel_pane" \
+        "ssh -o ExitOnForwardFailure=yes -NL 5555:127.0.0.1:5555 -L 5556:127.0.0.1:5556 -L 5557:127.0.0.1:5557 -L 5561:127.0.0.1:5561 -L 5761:127.0.0.1:5761 -L 5762:127.0.0.1:5762 $remote" Enter
 
-    # Pane 1: bullet-visual (wait for tunnel to come up)
-    tmux -L "$session" split-window -h
-    tmux -L "$session" send-keys \
+    # bullet-visual pane (wait for tunnel to come up)
+    visual_pane=$(tmux -L "$session" split-window -h -P -F '#{pane_id}' -t "$tunnel_pane")
+    tmux -L "$session" send-keys -t "$visual_pane" \
         "echo 'Waiting for SSH tunnel (port 5556)...'; until ss -ltn | grep -q ':5556 '; do sleep 0.5; done; echo 'Tunnel up.'; cd '$drone_root' && uv run --project '$visual_root' --locked bullet-visual --config '$visual_root/config/zmq.yaml'" Enter
 
-    # Pane 2: bullet-app (wait for SITL ports via tunnel)
-    tmux -L "$session" split-window -v
-    tmux -L "$session" send-keys \
+    # bullet-app pane (wait for SITL ports via tunnel)
+    app_pane=$(tmux -L "$session" split-window -v -P -F '#{pane_id}' -t "$visual_pane")
+    tmux -L "$session" send-keys -t "$app_pane" \
         "echo 'Waiting for SITL via tunnel (ports 5761+5762)...'; for i in \$(seq 1 120); do if ss -ltn | awk '\$4 ~ /:5761\$/ { msp=1 } \$4 ~ /:5762\$/ { mavlink=1 } END { exit !(msp && mavlink) }'; then break; fi; sleep 0.5; done; echo 'SITL ready.'; cd '$app_root' && uv run --locked bullet-app --mode manual --mission '$mission' --config '$config'" Enter
 
     tmux -L "$session" set-option pane-border-status top
-    tmux -L "$session" set-option -p -t 0 @bullet_label "SSH Tunnel → $remote"
-    tmux -L "$session" set-option -p -t 1 @bullet_label "Visual"
-    tmux -L "$session" set-option -p -t 2 @bullet_label "App"
+    tmux -L "$session" set-option -p -t "$tunnel_pane" @bullet_label "SSH Tunnel → $remote"
+    tmux -L "$session" set-option -p -t "$visual_pane" @bullet_label "Visual"
+    tmux -L "$session" set-option -p -t "$app_pane" @bullet_label "App"
     tmux -L "$session" set-option pane-border-format ' #{pane_index}: #{@bullet_label} '
 else
     # Local mode: wait for SITL ports directly
@@ -84,21 +92,21 @@ else
     done
     echo "SITL ready."
 
-    tmux -L "$session" new-session -d -s "$session" -x 200 -y 50
+    visual_pane=$(tmux -L "$session" new-session -d -P -F '#{pane_id}' -s "$session" -x 200 -y 50)
 
-    # Pane 0: bullet-visual
-    tmux -L "$session" send-keys \
+    # bullet-visual pane
+    tmux -L "$session" send-keys -t "$visual_pane" \
         "cd '$drone_root' && uv run --project '$visual_root' --locked bullet-visual --config '$visual_root/config/zmq.yaml'" Enter
 
-    # Pane 1: bullet-app
-    tmux -L "$session" split-window -h
-    tmux -L "$session" send-keys \
+    # bullet-app pane
+    app_pane=$(tmux -L "$session" split-window -h -P -F '#{pane_id}' -t "$visual_pane")
+    tmux -L "$session" send-keys -t "$app_pane" \
         "cd '$app_root' && uv run --locked bullet-app --mode manual --mission '$mission' --config '$config'" Enter
 
     tmux -L "$session" set-option pane-border-status top
-    tmux -L "$session" set-option -p -t 0 @bullet_label "Visual"
-    tmux -L "$session" set-option -p -t 1 @bullet_label "App"
+    tmux -L "$session" set-option -p -t "$visual_pane" @bullet_label "Visual"
+    tmux -L "$session" set-option -p -t "$app_pane" @bullet_label "App"
     tmux -L "$session" set-option pane-border-format ' #{pane_index}: #{@bullet_label} '
 fi
 
-exec tmux -L "$session" attach
+exec tmux -L "$session" attach -t "$session"

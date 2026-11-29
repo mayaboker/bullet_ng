@@ -1,5 +1,20 @@
 # QuickIsaacSim
 
+## Contents
+
+- [Version contact-zmq](#version-contact-zmq)
+  - [Problems found and fixes applied](#summary-of-problems-found-and-fixes-applied)
+  - [Changes from contact-alice](#changes-from-contact-alice)
+- [Version contact-alice](#version-contact-alice)
+  - [Changes from 0.2-alice](#changes-from-02-alice)
+- [Version 0.2-alice](#version-02-alice)
+  - [Changes from 0.1-alice](#changes-from-01-alice)
+  - [Known limitations](#known-limitations)
+- [Version 0.1-alpha](#version-01-alpha)
+- [Run locally](#how-to-run)
+- [Run across two machines](#remote-setup)
+- [Reset the simulation](#how-to-reset-simulation)
+
 ## VERSION contact-zmq
 
 JPEG-over-ZMQ image transport for cross-machine rendering. Renderer
@@ -180,6 +195,7 @@ uv run --locked bullet-view --image-endpoint tcp://127.0.0.1:5556 \
 Omit `--image-transport jpeg` from Terminal #1. The viewer and visual
 auto-detect the transport — no config change needed on the reader side.
 
+<a id="remote-setup"></a>
 ## How to run — remote setup (10.0.0.16 → 10.0.0.17)
 
 Simulation runs headless on 10.0.0.16 (GPU machine). Viewer, app, and
