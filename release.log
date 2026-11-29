@@ -1,5 +1,20 @@
 # Release Log — alice branch
 
+## contact-zmq (changes from contact-alice)
+
+- `launch/run_app_visual.sh` (new)
+  Tmux session with two panes: bullet-visual (left) and bullet-app (right).
+  Waits for SITL readiness before launching. Replaces the combined
+  bullet-visual + bullet-app launch that was in `run_app_after_sitl.sh`.
+
+- `launch/run_app_after_sitl.sh`
+  Removed bullet-visual background launch. Now only starts bullet-app.
+  bullet-visual is owned by `run_app_visual.sh`.
+
+- `QuickIsaacSim.md`
+  Added VERSION contact-zmq with JPEG transport summary, problems found
+  and fixes applied, updated "How to run" and "How to reset" sections.
+
 ## 0.2-alice (changes from 0.1-alice)
 
 Summary of what's in this release:

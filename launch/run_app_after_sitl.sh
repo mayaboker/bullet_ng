@@ -9,9 +9,7 @@ if [[ "$mission" != hover-land && "$mission" != target-hit ]]; then
     exit 2
 fi
 
-drone_root=$(cd -- "$launch_dir/../../../projects/bullet_drone" && pwd)
 app_root=$(cd -- "$launch_dir/../../../projects/bullet_app" && pwd)
-visual_root=$(cd -- "$launch_dir/../../../projects/bullet_visual" && pwd)
 
 cd -- "$app_root"
 for attempt in {1..120}; do
@@ -23,12 +21,6 @@ for attempt in {1..120}; do
             app_args+=(--config "$launch_dir/hover_land.app.yaml")
         fi
 
-        cd -- "$drone_root"
-        uv run --project "$visual_root" --locked bullet-visual \
-            --config "$visual_root/config/zmq.yaml" &
-        visual_pid=$!
-        trap 'kill $visual_pid 2>/dev/null; wait $visual_pid 2>/dev/null' EXIT
-        cd -- "$app_root"
         exec uv run --locked bullet-app "${app_args[@]}"
     fi
     sleep 0.5

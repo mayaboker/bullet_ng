@@ -1,5 +1,69 @@
 # QuickIsaacSim
 
+## VERSION contact-zmq
+
+JPEG-over-ZMQ image transport for cross-machine rendering. Renderer
+encodes frames as JPEG and embeds them directly in the ZMQ message;
+viewer and visual auto-detect the transport from the descriptor.
+SHM path unchanged — JPEG activates via `--image-transport jpeg`.
+
+| Repository         | Commit    | contact-zmq |
+|--------------------|-----------|-------------|
+| bullet_ng          | 68eb870   | *           |
+| bullet_drone       | 80153e9   | *           |
+| bullet_render      | 7ecf3e5   | *           |
+| bullet_view        | 057d30f   | *           |
+| bullet_visual      | ef1627b   | *           |
+| bullet_app         | 2a5adcc   |             |
+| beta_client        | 4131d88   |             |
+| los_tracking       | 4d7fbfc   |             |
+| bullet_perception  | 0122041   |             |
+
+### Summary of problems found and fixes applied
+
+**Problem 1: bullet-visual couldn't read JPEG frames.**
+`capture.py` imported `FrameReader` from `shm` (SHM-only). With JPEG
+transport, frames arrived but `captured=0`. Fixed by switching to
+unified `FrameReader` from `transport` module. Added Pillow dependency.
+
+**Problem 2: Duplicate bullet-visual launches → "Address already in use".**
+Three scripts all launched bullet-visual: `run_target_scene.sh`,
+`run_app_after_sitl.sh`, and the viewer's `--app-launch-script`. The
+second/third instances failed with ZMQ bind conflict. Fixed by removing
+bullet-visual from `run_target_scene.sh` and `run_app_after_sitl.sh`.
+Created `run_app_visual.sh` — a tmux session with two panes (visual +
+app) for independent visibility and control.
+
+**Problem 3: Pillow not installed in Isaac's Python.**
+The Isaac renderer runs under `isaacsim6.2/kit/python/bin/python3` which
+had no Pillow. JPEG encoding failed. Fixed with `pip install Pillow`.
+
+**Problem 4: `--image-transport` flag didn't reach the renderer.**
+The flag was only on `bullet_render/isaac/main.py`. The shell → launcher
+→ subprocess chain didn't forward it. Fixed by threading the flag through
+`run_target_scene.sh` → `launcher/cli.py` → `isaac_renderer.py` →
+subprocess args.
+
+**Problem 5: Launcher's FrameReader was SHM-only.**
+`isaac_renderer.py` imported `FrameReader` from `shm` module. Switched
+to unified reader from `transport` module.
+
+### Changes from contact-alice
+
+- **bullet_drone**: new `jpeg.py` JPEG-over-ZMQ transport, `transport.py`
+  unified facade (auto-detect SHM/JPEG), 17 new tests; `--image-transport`
+  CLI flag threaded through launcher CLI, IsaacRenderer, and
+  `run_target_scene.sh`; bullet-visual removed from `run_target_scene.sh`.
+- **bullet_render**: `Publisher` accepts `image_transport` param;
+  `main.py` reads transport mode from config/CLI; added
+  `transport_jpeg.json` local testing config.
+- **bullet_view**: switched to unified `FrameReader`; added Pillow
+  dependency; updated `quick_view.py`.
+- **bullet_visual**: switched to unified `FrameReader`; added Pillow
+  dependency.
+- **bullet_ng**: new `run_app_visual.sh` (tmux: visual + app panes);
+  `run_app_after_sitl.sh` stripped of bullet-visual (app-only now).
+
 ## VERSION contact-alice
 
 Target contact detection working end-to-end in Isaac Sim. Drone
@@ -89,15 +153,18 @@ Base commits before Isaac Sim integration changes.
 
 ```bash
 cd ~/projects/bullet_drone
-tools/run_target_scene.sh --isaac-physics --world ~/ov/rivermark.usd
+tools/run_target_scene.sh --isaac-physics --world ~/ov/rivermark.usd --image-transport jpeg
 ```
 
-### Terminal #2 — App (after SITL is ready)
+### Terminal #2 — Visual + App (tmux, after SITL is ready)
 
 ```bash
 cd ~/workspaces/bullet_ng
-bash launch/run_app_after_sitl.sh target-hit
+bash launch/run_app_visual.sh target-hit
 ```
+
+Two panes: visual (left) and app (right). Kill tmux:
+`tmux -L app-visual kill-server`
 
 ### Terminal #3 — View (arm & start)
 
@@ -106,17 +173,22 @@ cd ~/projects/bullet_view
 uv run --locked bullet-view --image-endpoint tcp://127.0.0.1:5556
 ```
 
+### SHM mode (same machine, no JPEG)
+
+Omit `--image-transport jpeg` from Terminal #1. The viewer and visual
+auto-detect the transport — no config change needed on the reader side.
+
 ## How to reset simulation
 
 After a mission completes (or to restart mid-flight), use the View
 buttons to reset without restarting Terminal #1:
 
-1. **Ctrl+C** Terminal #2 (the App).
+1. Kill Terminal #2 tmux: `tmux -L app-visual kill-server`
 2. In the View: **Stop Simulation** → **Reset Simulation** → **Start Simulation**.
 3. Rerun Terminal #2:
    ```bash
    cd ~/workspaces/bullet_ng
-   bash launch/run_app_after_sitl.sh target-hit
+   bash launch/run_app_visual.sh target-hit
    ```
 4. ARM and start the mission from the View.
 
