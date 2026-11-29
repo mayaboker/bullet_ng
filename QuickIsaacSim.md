@@ -170,7 +170,9 @@ Two panes: visual (left) and app (right). Kill tmux:
 
 ```bash
 cd ~/projects/bullet_view
-uv run --locked bullet-view --image-endpoint tcp://127.0.0.1:5556
+uv run --locked bullet-view --image-endpoint tcp://127.0.0.1:5556 \
+  --app-launch-script ~/workspaces/bullet_ng/launch/run_app_after_sitl.sh \
+  --app-mission target-hit
 ```
 
 ### SHM mode (same machine, no JPEG)
