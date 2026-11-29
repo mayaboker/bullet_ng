@@ -180,6 +180,45 @@ uv run --locked bullet-view --image-endpoint tcp://127.0.0.1:5556 \
 Omit `--image-transport jpeg` from Terminal #1. The viewer and visual
 auto-detect the transport — no config change needed on the reader side.
 
+## How to run — remote setup (10.0.0.16 → 10.0.0.17)
+
+Simulation runs headless on 10.0.0.16 (GPU machine). Viewer, app, and
+visual run on 10.0.0.17 (local machine). An SSH tunnel forwards the
+ZMQ and SITL ports.
+
+### Terminal #1 on 10.0.0.16 — Headless simulation
+
+```bash
+ssh 10.0.0.16
+cd ~/projects/bullet_drone
+tools/run_target_scene.sh --isaac-physics --world ~/ov/rivermark.usd \
+  --image-transport jpeg --isaac-headless
+```
+
+### Terminal #2 on 10.0.0.17 — Tunnel + Visual + App
+
+```bash
+cd ~/workspaces/bullet_ng
+bash launch/run_app_visual.sh target-hit --remote 10.0.0.16
+```
+
+Three panes: SSH tunnel (left), visual (top-right), app (bottom-right).
+The tunnel forwards ports 5555, 5556, 5557, 5761, 5762. Visual and app
+wait for the tunnel before starting. Kill tmux:
+`tmux -L app-visual kill-server`
+
+### Terminal #3 on 10.0.0.17 — View (arm & start)
+
+```bash
+cd ~/projects/bullet_view
+uv run --locked bullet-view --image-endpoint tcp://127.0.0.1:5556 \
+  --app-launch-script ~/workspaces/bullet_ng/launch/run_app_after_sitl.sh \
+  --app-mission target-hit
+```
+
+The viewer connects to `127.0.0.1:5556` — the SSH tunnel forwards it
+to the renderer on 10.0.0.16. No config changes needed.
+
 ## How to reset simulation
 
 After a mission completes (or to restart mid-flight), use the View
@@ -190,7 +229,8 @@ buttons to reset without restarting Terminal #1:
 3. Rerun Terminal #2:
    ```bash
    cd ~/workspaces/bullet_ng
-   bash launch/run_app_visual.sh target-hit
+   bash launch/run_app_visual.sh target-hit          # local
+   bash launch/run_app_visual.sh target-hit --remote 10.0.0.16  # remote
    ```
 4. ARM and start the mission from the View.
 
