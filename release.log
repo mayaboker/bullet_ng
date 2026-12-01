@@ -7,13 +7,23 @@
   Waits for SITL readiness before launching. Replaces the combined
   bullet-visual + bullet-app launch that was in `run_app_after_sitl.sh`.
 
+- `launch/stop_app_visual.sh` (new)
+  Clean shutdown script for the app-visual tmux session. Kills the tmux
+  session and all child processes including orphans that survive SIGHUP.
+
+- `launch/trucksim.sh` (new)
+  One-liner to launch Isaac Sim with the CT680 truck target on rivermark.
+  Wraps `run_target_scene.sh --isaac-physics --world ~/ov/rivermark.usd
+  --image-transport jpeg --target-usd ~/ov/vehicles/caterCT680.usd`.
+
 - `launch/run_app_after_sitl.sh`
   Removed bullet-visual background launch. Now only starts bullet-app.
   bullet-visual is owned by `run_app_visual.sh`.
 
 - `QuickIsaacSim.md`
   Added VERSION contact-zmq with JPEG transport summary, problems found
-  and fixes applied, updated "How to run" and "How to reset" sections.
+  and fixes applied. Added CT680 truck target instructions. Replaced
+  `tmux kill-server` with `stop_app_visual.sh` in all stop instructions.
 
 ## 0.2-alice (changes from 0.1-alice)
 

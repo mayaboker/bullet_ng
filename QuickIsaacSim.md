@@ -166,10 +166,22 @@ Base commits before Isaac Sim integration changes.
 
 ### Terminal #1 — Scene + SITL + Isaac renderer
 
+**Default (red boxes):**
+
 ```bash
 cd ~/projects/bullet_drone
 tools/run_target_scene.sh --isaac-physics --world ~/ov/rivermark.usd --image-transport jpeg
 ```
+
+**CT680 truck target:**
+
+```bash
+cd ~/workspaces/bullet_ng
+bash launch/trucksim.sh
+```
+
+This runs `run_target_scene.sh --isaac-physics --world ~/ov/rivermark.usd --image-transport jpeg --target-usd ~/ov/vehicles/caterCT680.usd`.
+The truck auto-snaps to the road surface. Extra flags (e.g. `--isaac-headless`) can be appended.
 
 ### Terminal #2 — Visual + App (tmux, after SITL is ready)
 
@@ -178,8 +190,9 @@ cd ~/workspaces/bullet_ng
 bash launch/run_app_visual.sh target-hit
 ```
 
-Two panes: visual (left) and app (right). Kill tmux:
-`tmux -L app-visual kill-server`
+Two panes: visual (left) and app (right). To stop cleanly:
+`bash launch/stop_app_visual.sh`
+(This kills the tmux session and all child processes including orphans.)
 
 ### Terminal #3 — View (arm & start)
 
@@ -220,8 +233,8 @@ bash launch/run_app_visual.sh target-hit --remote 10.0.0.16
 
 Three panes: SSH tunnel (left), visual (top-right), app (bottom-right).
 The tunnel forwards ports 5555, 5556, 5557, 5761, 5762. Visual and app
-wait for the tunnel before starting. Kill tmux:
-`tmux -L app-visual kill-server`
+wait for the tunnel before starting. To stop cleanly:
+`bash launch/stop_app_visual.sh`
 
 ### Terminal #3 on 10.0.0.17 — View (arm & start)
 
@@ -240,7 +253,7 @@ to the renderer on 10.0.0.16. No config changes needed.
 After a mission completes (or to restart mid-flight), use the View
 buttons to reset without restarting Terminal #1:
 
-1. Kill Terminal #2 tmux: `tmux -L app-visual kill-server`
+1. Stop Terminal #2: `bash launch/stop_app_visual.sh`
 2. In the View: **Stop Simulation** → **Reset Simulation** → **Start Simulation**.
 3. Rerun Terminal #2:
    ```bash
