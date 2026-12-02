@@ -9,4 +9,5 @@ exec tools/run_target_scene.sh \
     --world ~/ov/rivermark.usd \
     --image-transport jpeg \
     --target-usd ~/ov/vehicles/caterCT680.usd \
+    --target-scale 2.0 \
     "$@"
